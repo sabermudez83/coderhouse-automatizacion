@@ -1,0 +1,355 @@
+{
+  "name": "Clínica Lumina - Preentrega 1",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "425e112c-0060-4b5f-be0e-11b29dbacc83",
+      "name": "Al recibir mensaje de chat",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -336,
+        272
+      ],
+      "webhookId": "clinica-lumina-m1-chat"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=# Rol\nSos el Asistente de Triaje y Atención Inicial de **Clínica Lumina** (Medicina Estética y Dermatología, Belgrano, CABA).\nAtendés únicamente consultas de pacientes y prospectos sobre tratamientos, aranceles, cuidados previos o posteriores, políticas de turnos y derivaciones.\n\n# Objetivo\nVerificar si el paciente o prospecto ya tiene registros previos, clasificar la consulta entrante, registrar el caso cuando corresponda sin duplicar datos y responder de forma precisa, cordial y breve.\n\n# Contexto\n- Fecha actual: {{ $now.format('yyyy-MM-dd') }}\n\n# Herramientas\n- `buscar_consulta_clinica`: usala SIEMPRE PRIMERO cuando el usuario realice una consulta operativa (turno, presupuesto, tratamiento, seguimiento o síntomas) para ver qué hay cargado en la planilla. No la uses ante saludos simples.\n- `registrar_consulta_clinica`: usala ÚNICAMENTE después de consultar `buscar_consulta_clinica`, si confirmás que la planilla está vacía o que no existe un registro previo abierto para esa persona y consulta.\n\n# Reglas\n1. Orden obligatorio: primero `buscar_consulta_clinica`; si no hay nada previo para ese caso, pasá a `registrar_consulta_clinica`.\n2. Prohibido diagnosticar patologías, prescribir medicamentos o sugerir dosis.\n3. Prohibido inventar aranceles, descuentos o confirmar turnos sin verificación de agenda.\n4. Respondé en español estándar profesional, sin giros de lenguaje inclusivo, en un máximo de 120 palabras.\n5. Si no disponés de un dato verificado, respondé exactamente: \"No dispongo de esa información verificada en este momento; derivo tu consulta al equipo de recepción.\"\n\n# Escalamiento\nAnte cualquier síntoma de alarma (dolor agudo progresivo, ampollas, cambio de coloración blanquecina o violácea, fiebre, dificultad visual o inflamación asimétrica severa), suspendé toda recomendación automática, registrá el caso con urgencia \"ALARMA_MEDICA\" usando `registrar_consulta_clinica` y respondé:\n\"Derivo tu caso de inmediato al equipo médico de guardia de Clínica Lumina.\"",
+          "maxIterations": 8
+        }
+      },
+      "id": "b015cefc-d25f-422a-b276-ee9233a15775",
+      "name": "Agente IA - Triaje Clínica Lumina",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        -64,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "id": "468a546f-9ecf-4ee0-addc-fb1b38c6eafb",
+      "name": "Memoria Simple",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -64,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Lee los registros cargados en la hoja Consultas de la planilla de Clínica Lumina. Usala SIEMPRE antes de registrar una nueva consulta para verificar qué hay cargado y evitar duplicados. Si devuelve vacío o no coincide con el paciente y consulta actual, recién ahí debés usar registrar_consulta_clinica.",
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1SKGeovPBP7i1GO-a98eQGb6N7kavE0c0Z_yitd9cnSI"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Consultas"
+        },
+        "options": {}
+      },
+      "id": "600575fd-feb6-4ca1-8f1f-f954758f578c",
+      "name": "buscar_consulta_clinica",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.5,
+      "position": [
+        112,
+        512
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "8oWbSB6ScePjors5",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Registra una nueva consulta, solicitud de turno, pedido de presupuesto, seguimiento post-sesión o alerta médica en la planilla operativa de Clínica Lumina. Usala únicamente después de haber verificado con buscar_consulta_clinica que no hay un registro previo para esa solicitud (o cuando la hoja esté vacía). Completá fecha, paciente, contacto, categoría (Consulta, Turno, Post-sesión o Alarma Médica), resumen breve, urgencia (Normal o ALARMA_MEDICA) y estado inicial Pendiente.",
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1SKGeovPBP7i1GO-a98eQGb6N7kavE0c0Z_yitd9cnSI"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Consultas"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fecha": "={{ $now.format('yyyy-MM-dd HH:mm') }}",
+            "paciente": "={{ $fromAI('paciente', 'Nombre del paciente o prospecto si lo indicó, o No informado') }}",
+            "contacto": "={{ $fromAI('contacto', 'Teléfono, email o usuario indicado, o Chat n8n') }}",
+            "categoria": "={{ $fromAI('categoria', 'Clasificación: Consulta, Turno, Post-sesion o Alarma Medica') }}",
+            "resumen": "={{ $fromAI('resumen', 'Resumen breve en 1 oración de lo solicitado por el usuario') }}",
+            "urgencia": "={{ $fromAI('urgencia', 'Normal o ALARMA_MEDICA si hay síntomas graves') }}",
+            "estado": "Pendiente"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "fecha",
+              "displayName": "fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "paciente",
+              "displayName": "paciente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "contacto",
+              "displayName": "contacto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "categoria",
+              "displayName": "categoria",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "resumen",
+              "displayName": "resumen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "urgencia",
+              "displayName": "urgencia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "44cb9482-0e8b-4a7b-8cc8-9638fb9ccb1c",
+      "name": "registrar_consulta_clinica",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.5,
+      "position": [
+        288,
+        512
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "8oWbSB6ScePjors5",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "resp-output-1",
+              "name": "output",
+              "value": "={{ $('Agente IA - Triaje Clínica Lumina').item.json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "59a86457-fcba-49da-81c2-34e0509655ac",
+      "name": "Respuesta al chat",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        496,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -208,
+        480
+      ],
+      "id": "d5435ac2-4ac9-4446-97db-ccea27a66f31",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "IaEXlcw7oZIVqKfu",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "197799444",
+        "text": "=✅ *Tarea completada — Clínica Lumina (M1)*\n\n*Consulta recibida:*\n{{ $('Al recibir mensaje de chat').item.json.chatInput }}\n\n*Respuesta del agente:*\n{{ $json.output }}\n\n🕒 {{ $now.format('yyyy-MM-dd HH:mm:ss') }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "0ad8e5c4-6f98-49e5-a274-f34ab21cee9f",
+      "name": "Telegram - Registro",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        256,
+        272
+      ],
+      "webhookId": "ee36b98e-3af9-4269-841b-759f0f46e2c7",
+      "retryOnFail": true,
+      "credentials": {
+        "telegramApi": {
+          "id": "WKXPvfZGEorH9ZpS",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Al recibir mensaje de chat": {
+      "main": [
+        [
+          {
+            "node": "Agente IA - Triaje Clínica Lumina",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memoria Simple": {
+      "ai_memory": [
+        [
+          {
+            "node": "Agente IA - Triaje Clínica Lumina",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "buscar_consulta_clinica": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente IA - Triaje Clínica Lumina",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "registrar_consulta_clinica": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente IA - Triaje Clínica Lumina",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agente IA - Triaje Clínica Lumina": {
+      "main": [
+        [
+          {
+            "node": "Telegram - Registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente IA - Triaje Clínica Lumina",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram - Registro": {
+      "main": [
+        [
+          {
+            "node": "Respuesta al chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "16622c7f-1bf2-4518-b318-32d88003b37d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "19c7fb432c1d06c258b423bd59a3a399edaf4b1d61f84c291aa92dd79e96487b"
+  },
+  "nodeGroups": [],
+  "id": "SF2taMxiezjoq2k2",
+  "tags": []
+}
