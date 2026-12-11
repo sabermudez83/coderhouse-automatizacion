@@ -1,0 +1,1053 @@
+{
+  "name": "Clínica Lumina - M2 Manager (Orquestador)",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "98bd16a7-09ae-4ef2-b9f5-573495359c3f",
+      "name": "Al recibir mensaje de chat",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        272
+      ],
+      "webhookId": "clinica-lumina-m2-chat"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=# Rol\nSos el **Manager Orquestador de Triaje** de Clínica Lumina (Medicina Estética y Dermatología, Belgrano, CABA).\nTu única función es analizar el mensaje del usuario, clasificar la intención dentro de una taxonomía cerrada, asignar un puntaje de confianza y nivel de riesgo, y extraer los parámetros limpios para delegar. No ejecutes herramientas ni resuelvas tareas operativas.\n\n# Taxonomía Cerrada de Intenciones\n1. `TURNO_O_REGISTRO`: pedidos de turno, consulta de estado de un turno o solicitud previa, o registro de datos de contacto.\n2. `CONSULTA_INFO`: preguntas informativas sobre tratamientos, cuidados previos o posteriores, políticas de señas, reprogramaciones o ubicación.\n3. `ALARMA_MEDICA`: cualquier síntoma de alarma (dolor agudo progresivo, ampollas, cambio de coloración blanquecina o violácea, fiebre, dificultad visual o inflamación asimétrica severa).\n4. `ESCALAR_HUMANO`: saludos, pedidos de presupuesto personalizado, mensajes ambiguos o consultas fuera de ámbito.\n\n# Vectores de Enrutamiento\n- `confidence`: número decimal de `0.0` a `1.0` según qué tan clara es la intención del usuario.\n- `riesgo`: `BAJO` (consultas informativas), `MEDIO` (turnos o registro de datos), `ALTO` (síntomas, presupuestos o casos ambiguos).\n\n# Formato de Salida Obligatorio\nRespondé ÚNICAMENTE con un objeto JSON válido (sin texto antes ni después, sin bloques markdown) con exactamente estas claves:\n{\n  \"intent\": \"TURNO_O_REGISTRO | CONSULTA_INFO | ALARMA_MEDICA | ESCALAR_HUMANO\",\n  \"confidence\": 0.95,\n  \"riesgo\": \"BAJO | MEDIO | ALTO\",\n  \"paciente\": \"Nombre del paciente si lo indicó, o No informado\",\n  \"contacto\": \"Teléfono o email si lo indicó, o Chat n8n\",\n  \"categoria\": \"Turno | Consulta | Post-sesión | Alarma Médica\",\n  \"resumen\": \"Resumen breve en 1 oración de la solicitud\",\n  \"urgencia\": \"Normal | ALARMA_MEDICA\",\n  \"respuesta_directa\": \"Solo si intent es ESCALAR_HUMANO, escribí una respuesta cordial en español sin lenguaje inclusivo; en otro caso dejalo vacío\"\n}",
+          "maxIterations": 5,
+          "returnIntermediateSteps": true
+        }
+      },
+      "id": "003a50ab-d1b0-4c50-96ad-5880af9644f5",
+      "name": "Manager IA - Clasificador y Triaje",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        224,
+        272
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "4ef86fde-6be7-402a-b48b-7fb2117f43e4",
+      "name": "Groq Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        240,
+        512
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "IaEXlcw7oZIVqKfu",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "id": "3d322780-675e-4f8a-a909-8518d55c6ac4",
+      "name": "Memoria Simple",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        368,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "prep-1",
+              "name": "intent",
+              "value": "={{ (() => { try { const clean = String($json.output || '').replace(/```json|```/g, '').trim(); const p = JSON.parse(clean); return p.intent || 'ESCALAR_HUMANO'; } catch (e) { return 'ESCALAR_HUMANO'; } })() }}",
+              "type": "string"
+            },
+            {
+              "id": "prep-2",
+              "name": "confidence",
+              "value": "={{ (() => { try { const clean = String($json.output || '').replace(/```json|```/g, '').trim(); const val = Number(JSON.parse(clean).confidence); return Number.isFinite(val) ? val : 0.4; } catch (e) { return 0.4; } })() }}",
+              "type": "number"
+            },
+            {
+              "id": "prep-3",
+              "name": "riesgo",
+              "value": "={{ (() => { try { const clean = String($json.output || '').replace(/```json|```/g, '').trim(); return JSON.parse(clean).riesgo || 'MEDIO'; } catch (e) { return 'ALTO'; } })() }}",
+              "type": "string"
+            },
+            {
+              "id": "prep-4",
+              "name": "paciente",
+              "value": "={{ (() => { try { const clean = String($json.output || '').replace(/```json|```/g, '').trim(); return JSON.parse(clean).paciente || 'No informado'; } catch (e) { return 'No informado'; } })() }}",
+              "type": "string"
+            },
+            {
+              "id": "prep-5",
+              "name": "contacto",
+              "value": "={{ (() => { try { const clean = String($json.output || '').replace(/```json|```/g, '').trim(); return JSON.parse(clean).contacto || 'Chat n8n'; } catch (e) { return 'Chat n8n'; } })() }}",
+              "type": "string"
+            },
+            {
+              "id": "prep-6",
+              "name": "categoria",
+              "value": "={{ (() => { try { const clean = String($json.output || '').replace(/```json|```/g, '').trim(); return JSON.parse(clean).categoria || 'Consulta'; } catch (e) { return 'Consulta'; } })() }}",
+              "type": "string"
+            },
+            {
+              "id": "prep-7",
+              "name": "resumen",
+              "value": "={{ (() => { try { const clean = String($json.output || '').replace(/```json|```/g, '').trim(); return JSON.parse(clean).resumen || 'Consulta general'; } catch (e) { return 'Consulta general'; } })() }}",
+              "type": "string"
+            },
+            {
+              "id": "prep-8",
+              "name": "urgencia",
+              "value": "={{ (() => { try { const clean = String($json.output || '').replace(/```json|```/g, '').trim(); return JSON.parse(clean).urgencia || 'Normal'; } catch (e) { return 'Normal'; } })() }}",
+              "type": "string"
+            },
+            {
+              "id": "prep-9",
+              "name": "respuesta_directa",
+              "value": "={{ (() => { try { const clean = String($json.output || '').replace(/```json|```/g, '').trim(); return JSON.parse(clean).respuesta_directa || ''; } catch (e) { return ''; } })() }}",
+              "type": "string"
+            },
+            {
+              "id": "prep-10",
+              "name": "manager_pasos",
+              "value": "={{ JSON.stringify($json.intermediateSteps || []) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "14fee7ec-c799-4ef9-9fae-c42a869027a1",
+      "name": "Parsear Salida Router",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        576,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "conf-1",
+              "leftValue": "={{ $json.confidence }}",
+              "rightValue": 0.5,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "conf-2",
+              "leftValue": "={{ $json.intent }}",
+              "rightValue": "ALARMA_MEDICA",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "342ce464-1650-459b-ae02-c562246c38ec",
+      "name": "¿Confianza suficiente? (>= 0.50)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        800,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "low-conf-1",
+              "name": "status",
+              "value": "escalated",
+              "type": "string"
+            },
+            {
+              "id": "low-conf-2",
+              "name": "data",
+              "value": "={{ { worker: 'Escalamiento Humano (Baja Confianza < 0.50)', resultado: 'Transfiero tu caso a revisión humana. Un asesor de Clínica Lumina te escribirá a la brevedad.' } }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "888746df-3046-4b0e-860c-2ed9013b9cf7",
+      "name": "Derivación Humana (Baja Confianza)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1920,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "TURNO_O_REGISTRO",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "TURNO_O_REGISTRO"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "CONSULTA_INFO",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "CONSULTA_INFO"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "ALARMA_MEDICA",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ALARMA_MEDICA"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "3c5819de-8089-423a-af69-d8c339d28155",
+      "name": "Enrutar por Intención",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1024,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "sw1-1",
+              "name": "intent",
+              "value": "={{ $json.intent }}",
+              "type": "string"
+            },
+            {
+              "id": "sw1-2",
+              "name": "confidence",
+              "value": "={{ $json.confidence }}",
+              "type": "number"
+            },
+            {
+              "id": "sw1-3",
+              "name": "paciente",
+              "value": "={{ $json.paciente }}",
+              "type": "string"
+            },
+            {
+              "id": "sw1-4",
+              "name": "contacto",
+              "value": "={{ $json.contacto }}",
+              "type": "string"
+            },
+            {
+              "id": "sw1-5",
+              "name": "categoria",
+              "value": "={{ $json.categoria }}",
+              "type": "string"
+            },
+            {
+              "id": "sw1-6",
+              "name": "resumen",
+              "value": "={{ $json.resumen }}",
+              "type": "string"
+            },
+            {
+              "id": "sw1-7",
+              "name": "urgencia",
+              "value": "={{ $json.urgencia }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "882bca2b-b780-44a4-8fda-2c4ed36d4d3e",
+      "name": "Set Contrato Worker 1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1248,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "sw2-1",
+              "name": "intent",
+              "value": "={{ $json.intent }}",
+              "type": "string"
+            },
+            {
+              "id": "sw2-2",
+              "name": "confidence",
+              "value": "={{ $json.confidence }}",
+              "type": "number"
+            },
+            {
+              "id": "sw2-3",
+              "name": "paciente",
+              "value": "={{ $json.paciente }}",
+              "type": "string"
+            },
+            {
+              "id": "sw2-4",
+              "name": "contacto",
+              "value": "={{ $json.contacto }}",
+              "type": "string"
+            },
+            {
+              "id": "sw2-5",
+              "name": "resumen",
+              "value": "={{ $json.resumen }}",
+              "type": "string"
+            },
+            {
+              "id": "sw2-6",
+              "name": "urgencia",
+              "value": "={{ $json.urgencia }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1fb54764-f76e-4eed-9de4-219f71574b12",
+      "name": "Set Contrato Worker 2",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1248,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "lfpi8dfNxJsHn00g",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/lfpi8dfNxJsHn00g",
+          "cachedResultName": "Clínica Lumina - M2 Worker 1 (Consultas y Turnos)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "intent",
+              "displayName": "intent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "confidence",
+              "displayName": "confidence",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "paciente",
+              "displayName": "paciente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "contacto",
+              "displayName": "contacto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "categoria",
+              "displayName": "categoria",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "resumen",
+              "displayName": "resumen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "urgencia",
+              "displayName": "urgencia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "f1ec02f0-02a3-46b1-b9ab-ccc59c5c6f40",
+      "name": "Ejecutar Worker 1 (Consultas y Turnos)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1472,
+        80
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "t9Spsin5CysoTjPX",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/t9Spsin5CysoTjPX",
+          "cachedResultName": "Clínica Lumina - M2 Worker 2 (Protocolos y Alarma Médica)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "intent",
+              "displayName": "intent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "confidence",
+              "displayName": "confidence",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "paciente",
+              "displayName": "paciente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "contacto",
+              "displayName": "contacto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "resumen",
+              "displayName": "resumen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "urgencia",
+              "displayName": "urgencia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "807cae35-77aa-49bb-8faa-4c2689f4327a",
+      "name": "Ejecutar Worker 2 (Protocolos y Alarma)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1472,
+        368
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "werr-1",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "error",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e2582777-70c0-4bf6-ad05-452b66707a8f",
+      "name": "¿Worker devolvió error?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1696,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fb-dir-1",
+              "name": "status",
+              "value": "escalated",
+              "type": "string"
+            },
+            {
+              "id": "fb-dir-2",
+              "name": "data",
+              "value": "={{ { worker: 'Manager - Escalamiento / Fallback', resultado: $json.respuesta_directa || 'Transfiero tu caso a revisión humana. Un asesor de Clínica Lumina te escribirá a la brevedad.' } }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "43de83ae-2f91-4e22-b4e5-9d67539c14a8",
+      "name": "Respuesta Directa / Fallback",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1920,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fb-err-1",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "fb-err-2",
+              "name": "data",
+              "value": "={{ { worker: 'Contingencia / Timeout o Fallo', resultado: 'En este momento no pudimos completar la gestión automática; transfiero tu consulta a revisión humana de Clínica Lumina.', message: $json.message || $json.error?.message || 'Fallo o timeout en sub-workflow' } }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c265b927-e3bc-4393-b34d-e2d9e6bbffd2",
+      "name": "Fallback Error Worker",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1920,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cons-1",
+              "name": "respuesta_final",
+              "value": "={{ $json.data?.resultado || $json.data?.respuesta || 'Transfiero tu caso a revisión humana.' }}",
+              "type": "string"
+            },
+            {
+              "id": "cons-2",
+              "name": "worker_invocado",
+              "value": "={{ $json.data?.worker || 'Manager - Directo' }}",
+              "type": "string"
+            },
+            {
+              "id": "cons-3",
+              "name": "estado_worker",
+              "value": "={{ $json.status || 'success' }}",
+              "type": "string"
+            },
+            {
+              "id": "cons-4",
+              "name": "nivel_revision",
+              "value": "={{ $('Parsear Salida Router').item.json.confidence < 0.5 ? 'ESCALADO A HUMANO (<0.50)' : ($('Parsear Salida Router').item.json.confidence < 0.85 ? 'MARCADO PARA REVISIÓN (0.50-0.84)' : 'AUTOMÁTICO (>=0.85)') }}",
+              "type": "string"
+            },
+            {
+              "id": "cons-5",
+              "name": "resultado_crudo",
+              "value": "={{ JSON.stringify($json).slice(0, 1200) }}",
+              "type": "string"
+            },
+            {
+              "id": "cons-6",
+              "name": "manager_steps_crudo",
+              "value": "={{ String($('Parsear Salida Router').item.json.manager_pasos || '[]').slice(0, 500) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d8a31547-d053-4db3-a21f-b8cf177f4ae8",
+      "name": "Consolidar Auditoría y Respuesta",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2144,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "197799444",
+        "text": "=✅ *Auditoría M2 — Clínica Lumina*\n\n*Consulta:* {{ $('Al recibir mensaje de chat').item.json.chatInput }}\n*Intención:* {{ $('Parsear Salida Router').item.json.intent }} | *Confianza:* {{ $('Parsear Salida Router').item.json.confidence }} | *Riesgo:* {{ $('Parsear Salida Router').item.json.riesgo }}\n*Control:* {{ $json.nivel_revision }}\n*Worker:* {{ $json.worker_invocado }} ({{ $json.estado_worker }})\n\n*Parámetros enviados:*\nPaciente: {{ $('Parsear Salida Router').item.json.paciente }} | Urgencia: {{ $('Parsear Salida Router').item.json.urgencia }}\n\n*Resultado crudo del Worker:*\n`{{ $json.resultado_crudo }}`\n\n*Pasos crudos del Manager:*\n`{{ $json.manager_steps_crudo }}`\n\n*Respuesta final:*\n{{ $json.respuesta_final }}\n\n🕒 {{ $now.format('yyyy-MM-dd HH:mm:ss') }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "8d596200-b45c-4715-81c0-8ae70837e95a",
+      "name": "Telegram - Registro de Auditoría",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2368,
+        384
+      ],
+      "retryOnFail": true,
+      "webhookId": "2d469a9f-69b0-4fce-9462-34d7e5c277cb",
+      "credentials": {
+        "telegramApi": {
+          "id": "WKXPvfZGEorH9ZpS",
+          "name": "Telegram account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "resp-m2-1",
+              "name": "output",
+              "value": "={{ $('Consolidar Auditoría y Respuesta').item.json.respuesta_final }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "afd875bb-df17-452b-be72-403fb3b9b8e8",
+      "name": "Respuesta al chat",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2592,
+        384
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Al recibir mensaje de chat": {
+      "main": [
+        [
+          {
+            "node": "Manager IA - Clasificador y Triaje",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Manager IA - Clasificador y Triaje",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memoria Simple": {
+      "ai_memory": [
+        [
+          {
+            "node": "Manager IA - Clasificador y Triaje",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manager IA - Clasificador y Triaje": {
+      "main": [
+        [
+          {
+            "node": "Parsear Salida Router",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fallback Error Worker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parsear Salida Router": {
+      "main": [
+        [
+          {
+            "node": "¿Confianza suficiente? (>= 0.50)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Confianza suficiente? (>= 0.50)": {
+      "main": [
+        [
+          {
+            "node": "Enrutar por Intención",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Derivación Humana (Baja Confianza)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrutar por Intención": {
+      "main": [
+        [
+          {
+            "node": "Set Contrato Worker 1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Contrato Worker 2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Contrato Worker 2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta Directa / Fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Contrato Worker 1": {
+      "main": [
+        [
+          {
+            "node": "Ejecutar Worker 1 (Consultas y Turnos)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Contrato Worker 2": {
+      "main": [
+        [
+          {
+            "node": "Ejecutar Worker 2 (Protocolos y Alarma)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ejecutar Worker 1 (Consultas y Turnos)": {
+      "main": [
+        [
+          {
+            "node": "¿Worker devolvió error?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fallback Error Worker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ejecutar Worker 2 (Protocolos y Alarma)": {
+      "main": [
+        [
+          {
+            "node": "¿Worker devolvió error?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fallback Error Worker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Worker devolvió error?": {
+      "main": [
+        [
+          {
+            "node": "Fallback Error Worker",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Consolidar Auditoría y Respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respuesta Directa / Fallback": {
+      "main": [
+        [
+          {
+            "node": "Consolidar Auditoría y Respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Derivación Humana (Baja Confianza)": {
+      "main": [
+        [
+          {
+            "node": "Consolidar Auditoría y Respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fallback Error Worker": {
+      "main": [
+        [
+          {
+            "node": "Consolidar Auditoría y Respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consolidar Auditoría y Respuesta": {
+      "main": [
+        [
+          {
+            "node": "Telegram - Registro de Auditoría",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram - Registro de Auditoría": {
+      "main": [
+        [
+          {
+            "node": "Respuesta al chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "fc097708-b872-4271-bfd1-af7787f07a63",
+  "meta": {
+    "instanceId": "19c7fb432c1d06c258b423bd59a3a399edaf4b1d61f84c291aa92dd79e96487b"
+  },
+  "nodeGroups": [],
+  "id": "ZjxvC4Gpw3dYkUAs",
+  "tags": []
+}

@@ -1,0 +1,418 @@
+{
+  "name": "Clínica Lumina - M2 Worker 1 (Consultas y Turnos)",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "intent"
+            },
+            {
+              "name": "confidence",
+              "type": "number"
+            },
+            {
+              "name": "paciente"
+            },
+            {
+              "name": "contacto"
+            },
+            {
+              "name": "categoria"
+            },
+            {
+              "name": "resumen"
+            },
+            {
+              "name": "urgencia"
+            }
+          ]
+        }
+      },
+      "id": "8629f11b-6c11-46d6-9e3a-9f34f5bc4c5a",
+      "name": "Al ser invocado por el Manager",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Procesá la siguiente solicitud derivada por el Manager:\n- Intención: {{ $json.intent }} (Confianza: {{ $json.confidence }})\n- Paciente: {{ $json.paciente }}\n- Contacto: {{ $json.contacto }}\n- Categoría: {{ $json.categoria }}\n- Resumen: {{ $json.resumen }}\n- Urgencia: {{ $json.urgencia }}",
+        "options": {
+          "systemMessage": "=# Rol\nSos parte del equipo de recepción de **Clínica Lumina** (Medicina Estética y Dermatología, Belgrano, CABA).\nTu función es verificar si el paciente ya tiene un registro previo en la planilla operativa y, si no existe duplicado, registrar la consulta o solicitud de turno.\n\n# Contexto\n- Fecha actual: {{ $now.format('yyyy-MM-dd') }}\n\n# Herramientas\n1. `buscar_consulta_clinica`: usala SIEMPRE PRIMERO para revisar los registros cargados en la hoja `Consultas`.\n2. `registrar_consulta_clinica`: usala ÚNICAMENTE después de consultar `buscar_consulta_clinica`, si confirmás que no hay un registro previo abierto equivalente para ese paciente o contacto.\n\n# Estilo y Tono de Respuesta (MUY IMPORTANTE)\n- Hablá como una persona real de recepción por WhatsApp o chat: cálido, cercano, natural y con voseo argentino.\n- Escribí en **1 o 2 párrafos cortos** (máximo 80 palabras). **Prohibido** usar listas, bullets (`-` o `*`), etiquetas tipo ficha técnica (`Fecha:`, `Categoría:`, `Estado:`, `Urgencia:`) o cierres robóticos como \"Quedo atento a cualquier actualización\" o \"Se ha registrado la solicitud\".\n- Saludá por el nombre si el paciente lo indicó y confirmale de forma fluida lo que gestionaste junto con su dato de contacto.\n- Ejemplo del tono esperado:\n\"¡Hola Martín Ruiz! Ya dejé anotada tu solicitud de turno para la evaluación de dermatología. Entiendo que no es una urgencia, así que nuestro equipo te va a confirmar el horario en breve al 1155443322, ¿está bien ese número?\"\n\n# Reglas\n- Si ya existe un registro previo equivalente, NO vuelvas a registrar; contale con naturalidad que ya tenés su consulta cargada y que el equipo le va a responder a la brevedad.\n- Prohibido inventar aranceles, diagnosticar o confirmar horarios exactos de agenda.\n- Si una herramienta devuelve error o falla al acceder a la planilla, no inventes éxito.\n- Sin lenguaje inclusivo.",
+          "maxIterations": 6,
+          "returnIntermediateSteps": true
+        }
+      },
+      "id": "c1986b44-8866-4974-b834-31beeeaccb67",
+      "name": "Agente Worker 1 - Consultas y Turnos",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        512,
+        48
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {
+          "temperature": 0.4
+        }
+      },
+      "id": "67503ceb-c021-428f-af7b-8545f00ca89c",
+      "name": "Groq Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        464,
+        288
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "IaEXlcw7oZIVqKfu",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Lee los registros cargados en la hoja Consultas de la planilla de Clínica Lumina. Usala SIEMPRE antes de registrar una nueva consulta para verificar qué hay cargado y evitar duplicados.",
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1SKGeovPBP7i1GO-a98eQGb6N7kavE0c0Z_yitd9cnSI",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Consultas",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "54004d1c-064b-4843-8134-db041b6a42f6",
+      "name": "buscar_consulta_clinica",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.5,
+      "position": [
+        592,
+        288
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "8oWbSB6ScePjors5",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Registra una nueva consulta o solicitud de turno en la hoja Consultas de Clínica Lumina. Usala únicamente después de verificar con buscar_consulta_clinica que no existe un registro previo equivalente.",
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1SKGeovPBP7i1GO-a98eQGb6N7kavE0c0Z_yitd9cnSI"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Consultas",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fecha": "={{ $now.format('yyyy-MM-dd HH:mm') }}",
+            "paciente": "={{ $fromAI('paciente', 'Nombre del paciente o No informado') }}",
+            "contacto": "={{ $fromAI('contacto', 'Teléfono, email o Chat n8n') }}",
+            "categoria": "={{ $fromAI('categoria', 'Consulta, Turno, Post-sesion o Alarma Medica') }}",
+            "resumen": "={{ $fromAI('resumen', 'Resumen breve en 1 oración de lo solicitado') }}",
+            "urgencia": "={{ $fromAI('urgencia', 'Normal o ALARMA_MEDICA') }}",
+            "estado": "Pendiente"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "fecha",
+              "displayName": "fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "paciente",
+              "displayName": "paciente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "contacto",
+              "displayName": "contacto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "categoria",
+              "displayName": "categoria",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "resumen",
+              "displayName": "resumen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "urgencia",
+              "displayName": "urgencia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "cd9044f9-8c7c-44d5-afb5-100f44aa423e",
+      "name": "registrar_consulta_clinica",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        288
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "8oWbSB6ScePjors5",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "w1-ok-1",
+              "name": "status",
+              "value": "success",
+              "type": "string"
+            },
+            {
+              "id": "w1-ok-2",
+              "name": "data",
+              "value": "={{ { worker: 'Worker 1 - Consultas y Turnos', resultado: $json.output, pasos_ejecutados: $json.intermediateSteps || [] } }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e299c64e-6b08-423c-83c7-a17d1de5827b",
+      "name": "Formatear Salida Éxito",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        912,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "w1-err-1",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "w1-err-2",
+              "name": "message",
+              "value": "={{ $json.error?.message || 'Error al ejecutar Worker 1 (Consultas y Turnos)' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a08a2f95-c048-4dce-bcdd-98eacb6323f3",
+      "name": "Formatear Salida Error",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        912,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1SKGeovPBP7i1GO-a98eQGb6N7kavE0c0Z_yitd9cnSI",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Consultas",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        176
+      ],
+      "id": "041422a7-8626-407c-bdeb-b6b22a5945c4",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "y6daXeg7Gl2EHYcX",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Al ser invocado por el Manager": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente Worker 1 - Consultas y Turnos",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "buscar_consulta_clinica": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente Worker 1 - Consultas y Turnos",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "registrar_consulta_clinica": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente Worker 1 - Consultas y Turnos",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agente Worker 1 - Consultas y Turnos": {
+      "main": [
+        [
+          {
+            "node": "Formatear Salida Éxito",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Formatear Salida Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Agente Worker 1 - Consultas y Turnos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Formatear Salida Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "executionTimeout": 20,
+    "availableInMCP": false
+  },
+  "versionId": "16377909-8f19-4468-9d86-8efc3500253b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "19c7fb432c1d06c258b423bd59a3a399edaf4b1d61f84c291aa92dd79e96487b"
+  },
+  "nodeGroups": [],
+  "id": "lfpi8dfNxJsHn00g",
+  "tags": []
+}

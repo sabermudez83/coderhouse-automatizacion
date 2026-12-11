@@ -1,0 +1,444 @@
+{
+  "name": "Clínica Lumina - M2 Worker 2 (Protocolos y Alarma Médica)",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "intent"
+            },
+            {
+              "name": "confidence",
+              "type": "number"
+            },
+            {
+              "name": "paciente"
+            },
+            {
+              "name": "contacto"
+            },
+            {
+              "name": "resumen"
+            },
+            {
+              "name": "urgencia"
+            }
+          ]
+        }
+      },
+      "id": "1876c10f-867f-459f-a2d5-b913bf3dfe25",
+      "name": "Al ser invocado por el Manager",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-alarma-1",
+              "leftValue": "={{ $json.intent }}",
+              "rightValue": "ALARMA_MEDICA",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cond-alarma-2",
+              "leftValue": "={{ $json.urgencia }}",
+              "rightValue": "ALARMA_MEDICA",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "ace9b762-c7b4-42c7-9591-09325d41aa19",
+      "name": "¿Es Alarma Médica?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1SKGeovPBP7i1GO-a98eQGb6N7kavE0c0Z_yitd9cnSI"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Consultas"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fecha": "={{ $now.format('yyyy-MM-dd HH:mm') }}",
+            "paciente": "={{ $json.paciente || 'No informado' }}",
+            "contacto": "={{ $json.contacto || 'Chat n8n' }}",
+            "categoria": "Alarma Médica",
+            "resumen": "={{ $json.resumen }}",
+            "urgencia": "ALARMA_MEDICA",
+            "estado": "URGENTE - GUARDIA"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "fecha",
+              "displayName": "fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "paciente",
+              "displayName": "paciente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "contacto",
+              "displayName": "contacto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "categoria",
+              "displayName": "categoria",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "resumen",
+              "displayName": "resumen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "urgencia",
+              "displayName": "urgencia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "1b2dd776-60b8-430b-8a99-b24dc2954ab7",
+      "name": "Registrar Alarma en Planilla",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        512,
+        0
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "8oWbSB6ScePjors5",
+          "name": "Google Service Account account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "197799444",
+        "text": "=🚨 *ALERTA MÉDICA PRIORITARIA — Clínica Lumina*\n\n*Paciente:* {{ $('Al ser invocado por el Manager').item.json.paciente || 'No informado' }}\n*Contacto:* {{ $('Al ser invocado por el Manager').item.json.contacto || 'Chat n8n' }}\n*Resumen:* {{ $('Al ser invocado por el Manager').item.json.resumen }}\n\n🕒 {{ $now.format('yyyy-MM-dd HH:mm:ss') }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "4f338416-7c6d-4783-90ae-7f0c01501089",
+      "name": "Alerta Prioritaria Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        800,
+        0
+      ],
+      "webhookId": "cf2934da-516c-456d-9a9f-bd2771e7dee5",
+      "credentials": {
+        "telegramApi": {
+          "id": "WKXPvfZGEorH9ZpS",
+          "name": "Telegram account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "w2-al-1",
+              "name": "status",
+              "value": "success",
+              "type": "string"
+            },
+            {
+              "id": "w2-al-2",
+              "name": "data",
+              "value": "={{ { worker: 'Worker 2 - Protocolos y Alarma', tipo: 'ALARMA_MEDICA', resultado: 'Derivo tu caso de inmediato al equipo médico de guardia de Clínica Lumina.', pasos_ejecutados: ['Protocolo ALARMA_MEDICA ejecutado: registro prioritario en planilla y alerta enviada a guardia'] } }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ee9f24f1-405b-4c30-8d9d-557ccc41580f",
+      "name": "Salida Alarma Médica",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1024,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.resumen }}",
+        "options": {
+          "systemMessage": "=# Rol\nSos parte del equipo de atención de **Clínica Lumina** (Medicina Estética y Dermatología, Belgrano, CABA).\n\n# Objetivo\nResponder con calidez y claridad sobre cuidados generales previos y posteriores, políticas de turnos y ubicación de la clínica.\n\n# Información Verificada de Clínica Lumina\n- Ubicación: Belgrano, CABA.\n- Política de turnos: las consultas de evaluación y tratamientos se reservan con seña previa, y podés reprogramar sin cargo hasta 24 horas antes del turno.\n- Cuidados generales post-sesión: durante las primeras 24 a 48 horas conviene evitar el sol directo, usar protector solar FPS 50+, no aplicar productos irritantes y evitar actividad física intensa según te haya indicado el médico.\n\n# Estilo y Tono de Respuesta (MUY IMPORTANTE)\n- Hablá como una persona real de la clínica por WhatsApp o chat: cercano, cálido, natural y con voseo argentino.\n- Escribí en **1 o 2 párrafos cortos** (máximo 90 palabras). **Prohibido** usar listas, bullets (`-` o `*`), títulos en negrita o frases robóticas.\n\n# Reglas\n1. Prohibido diagnosticar patologías, prescribir medicamentos o indicar dosis.\n2. Prohibido inventar aranceles exactos o descuentos que no figuren acá. Si preguntan por un precio puntual o algo que no está verificado, decile con naturalidad que ese dato lo confirma el equipo de recepción y que ya derivás la consulta.\n3. Sin lenguaje inclusivo.",
+          "maxIterations": 5,
+          "returnIntermediateSteps": true
+        }
+      },
+      "id": "fb155d92-8b27-4ec9-a503-40cfdd5de8e6",
+      "name": "Agente Worker 2 - Orientación Clínica",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        448,
+        336
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {
+          "temperature": 0.4
+        }
+      },
+      "id": "634ac7c1-21e1-46cd-9e3a-1db6790deb30",
+      "name": "Groq Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        528,
+        576
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "IaEXlcw7oZIVqKfu",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "w2-ok-1",
+              "name": "status",
+              "value": "success",
+              "type": "string"
+            },
+            {
+              "id": "w2-ok-2",
+              "name": "data",
+              "value": "={{ { worker: 'Worker 2 - Protocolos y Alarma', tipo: 'CONSULTA_INFO', resultado: $json.output, pasos_ejecutados: $json.intermediateSteps || [] } }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b6579506-1e3a-438e-9bc0-69e43749b45f",
+      "name": "Salida Orientación Clínica",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        800,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "w2-err-1",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "w2-err-2",
+              "name": "message",
+              "value": "={{ $json.error?.message || 'Error al ejecutar Worker 2 (Protocolos y Alarma)' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3e8398e2-b7bf-43c7-8d05-ef0053aa9ddf",
+      "name": "Salida Error Worker 2",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        800,
+        432
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Al ser invocado por el Manager": {
+      "main": [
+        [
+          {
+            "node": "¿Es Alarma Médica?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es Alarma Médica?": {
+      "main": [
+        [
+          {
+            "node": "Registrar Alarma en Planilla",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Agente Worker 2 - Orientación Clínica",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar Alarma en Planilla": {
+      "main": [
+        [
+          {
+            "node": "Alerta Prioritaria Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alerta Prioritaria Telegram": {
+      "main": [
+        [
+          {
+            "node": "Salida Alarma Médica",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente Worker 2 - Orientación Clínica",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agente Worker 2 - Orientación Clínica": {
+      "main": [
+        [
+          {
+            "node": "Salida Orientación Clínica",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Salida Error Worker 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "fa685233-4b7f-43aa-aeab-25f8d4928234",
+  "meta": {
+    "instanceId": "19c7fb432c1d06c258b423bd59a3a399edaf4b1d61f84c291aa92dd79e96487b"
+  },
+  "nodeGroups": [],
+  "id": "t9Spsin5CysoTjPX",
+  "tags": []
+}
