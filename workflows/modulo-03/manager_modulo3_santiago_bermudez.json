@@ -1,0 +1,1913 @@
+{
+  "name": "Clínica Lumina - M3 Manager (Memoria y Persistencia)",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "a197d419-25cd-49dd-b00c-1d0841d8e026",
+      "name": "Al recibir mensaje de chat",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        272
+      ],
+      "webhookId": "clinica-lumina-m3-chat"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1SKGeovPBP7i1GO-a98eQGb6N7kavE0c0Z_yitd9cnSI"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Memoria_Sesiones"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Session_ID",
+              "lookupValue": "={{ $json.sessionId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cbe80bca-1600-412d-a879-24b65ce2fbf9",
+      "name": "Google Sheets - Buscar Sesión",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        272
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleApi": {
+          "id": "8oWbSB6ScePjors5",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "sess-1",
+              "leftValue": "={{ $json.Session_ID }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1af2c533-c391-4ecc-b60f-8b2186e7f9bf",
+      "name": "¿Existe sesión previa?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ctx-ex-1",
+              "name": "sessionId",
+              "value": "={{ $('Al recibir mensaje de chat').item.json.sessionId }}",
+              "type": "string"
+            },
+            {
+              "id": "ctx-ex-2",
+              "name": "chatInput",
+              "value": "={{ $('Al recibir mensaje de chat').item.json.chatInput }}",
+              "type": "string"
+            },
+            {
+              "id": "ctx-ex-3",
+              "name": "es_usuario_nuevo",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "ctx-ex-4",
+              "name": "nombre_usuario",
+              "value": "={{ $json.Nombre_Usuario || 'No informado' }}",
+              "type": "string"
+            },
+            {
+              "id": "ctx-ex-5",
+              "name": "estado_caso",
+              "value": "={{ $json.Estado_Caso || 'En seguimiento' }}",
+              "type": "string"
+            },
+            {
+              "id": "ctx-ex-6",
+              "name": "resumen_consolidado",
+              "value": "={{ $json.Resumen_Consolidado || 'Sin resumen previo' }}",
+              "type": "string"
+            },
+            {
+              "id": "ctx-ex-7",
+              "name": "datos_clave",
+              "value": "={{ $json.Datos_Clave || 'Sin datos clave registrados' }}",
+              "type": "string"
+            },
+            {
+              "id": "ctx-ex-8",
+              "name": "cantidad_mensajes",
+              "value": "={{ (Number($json.Cantidad_Mensajes) || 0) + 1 }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "88c06fbf-202c-4de0-8469-280e6df4c36e",
+      "name": "Preparar Contexto Existente",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        896,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1SKGeovPBP7i1GO-a98eQGb6N7kavE0c0Z_yitd9cnSI"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Memoria_Sesiones"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Session_ID": "={{ $('Al recibir mensaje de chat').item.json.sessionId }}",
+            "Fecha_Actualizacion": "={{ $now.format('yyyy-MM-dd HH:mm:ss') }}",
+            "Nombre_Usuario": "No informado",
+            "Estado_Caso": "Nuevo",
+            "Resumen_Consolidado": "Sesión iniciada. Sin resumen consolidado aún.",
+            "Datos_Clave": "Sin datos clave previos",
+            "Cantidad_Mensajes": 1
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Session_ID",
+              "displayName": "Session_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Fecha_Actualizacion",
+              "displayName": "Fecha_Actualizacion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Nombre_Usuario",
+              "displayName": "Nombre_Usuario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Estado_Caso",
+              "displayName": "Estado_Caso",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Resumen_Consolidado",
+              "displayName": "Resumen_Consolidado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Datos_Clave",
+              "displayName": "Datos_Clave",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Cantidad_Mensajes",
+              "displayName": "Cantidad_Mensajes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "af4a4bfe-1ad8-4a22-96fb-a7a3776724de",
+      "name": "Google Sheets - Crear Registro Inicial",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        672,
+        368
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "8oWbSB6ScePjors5",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ctx-nw-1",
+              "name": "sessionId",
+              "value": "={{ $('Al recibir mensaje de chat').item.json.sessionId }}",
+              "type": "string"
+            },
+            {
+              "id": "ctx-nw-2",
+              "name": "chatInput",
+              "value": "={{ $('Al recibir mensaje de chat').item.json.chatInput }}",
+              "type": "string"
+            },
+            {
+              "id": "ctx-nw-3",
+              "name": "es_usuario_nuevo",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "ctx-nw-4",
+              "name": "nombre_usuario",
+              "value": "No informado",
+              "type": "string"
+            },
+            {
+              "id": "ctx-nw-5",
+              "name": "estado_caso",
+              "value": "Nuevo",
+              "type": "string"
+            },
+            {
+              "id": "ctx-nw-6",
+              "name": "resumen_consolidado",
+              "value": "Primera interacción de la sesión.",
+              "type": "string"
+            },
+            {
+              "id": "ctx-nw-7",
+              "name": "datos_clave",
+              "value": "Sin datos clave previos",
+              "type": "string"
+            },
+            {
+              "id": "ctx-nw-8",
+              "name": "cantidad_mensajes",
+              "value": 1,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a9a42190-23ff-4cbe-bd21-06c71cd98f1a",
+      "name": "Preparar Contexto Nuevo",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        896,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ctx-uni-1",
+              "name": "sessionId",
+              "value": "={{ $json.sessionId }}",
+              "type": "string"
+            },
+            {
+              "id": "ctx-uni-2",
+              "name": "chatInput",
+              "value": "={{ $json.chatInput }}",
+              "type": "string"
+            },
+            {
+              "id": "ctx-uni-3",
+              "name": "es_usuario_nuevo",
+              "value": "={{ $json.es_usuario_nuevo }}",
+              "type": "boolean"
+            },
+            {
+              "id": "ctx-uni-4",
+              "name": "user_name",
+              "value": "={{ $json.nombre_usuario }}",
+              "type": "string"
+            },
+            {
+              "id": "ctx-uni-5",
+              "name": "status",
+              "value": "={{ $json.estado_caso }}",
+              "type": "string"
+            },
+            {
+              "id": "ctx-uni-6",
+              "name": "last_summary",
+              "value": "={{ $json.resumen_consolidado }}",
+              "type": "string"
+            },
+            {
+              "id": "ctx-uni-7",
+              "name": "datos_clave",
+              "value": "={{ $json.datos_clave }}",
+              "type": "string"
+            },
+            {
+              "id": "ctx-uni-8",
+              "name": "cantidad_mensajes",
+              "value": "={{ $json.cantidad_mensajes }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "01a44631-15bb-44bb-aea9-fa8fd958e747",
+      "name": "Contexto Listo",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=# Rol\nSos el **Manager Orquestador de Triaje** de Clínica Lumina (Medicina Estética y Dermatología, Belgrano, CABA).\nTu única función es analizar el mensaje del usuario, clasificar la intención dentro de una taxonomía cerrada, asignar un puntaje de confianza y nivel de riesgo, y extraer los parámetros limpios para delegar. No ejecutes herramientas ni resuelvas tareas operativas.\n\n[INICIO DE CONTEXTO COMPARTIDO]\n### CONFIGURACIÓN DE IDENTIDAD Y MEMORIA DE LARGO PLAZO ###\n- Usuario nuevo: {{ $json.es_usuario_nuevo ? 'Sí' : 'No (usuario recurrente)' }}\n- Nombre registrado: {{ $json.user_name }}\n- Estado del caso: {{ $json.status }}\n- Resumen consolidado previo: {{ $json.last_summary }}\n- Datos clave previos: {{ $json.datos_clave }}\n- Intercambios acumulados en esta sesión: {{ $json.cantidad_mensajes }}\n### FIN DEL CONTEXTO COMPARTIDO ###\n[FIN DEL CONTEXTO COMPARTIDO]\n\nUsá esta memoria de forma pasiva para evitar pedir datos ya informados (por ejemplo, si ya sabés el nombre o teléfono del paciente, reutilizalo en `paciente` o `contacto` si aplica al mensaje actual), sin inventar información.\n\n# Taxonomía Cerrada de Intenciones\n1. `TURNO_O_REGISTRO`: pedidos de turno, consulta de estado de un turno o solicitud previa, o registro de datos de contacto.\n2. `CONSULTA_INFO`: preguntas informativas sobre tratamientos, cuidados previos o posteriores, políticas de señas, reprogramaciones o ubicación.\n3. `ALARMA_MEDICA`: cualquier síntoma de alarma (dolor agudo progresivo, ampollas, cambio de coloración blanquecina o violácea, fiebre, dificultad visual o inflamación asimétrica severa).\n4. `ESCALAR_HUMANO`: saludos, pedidos de presupuesto personalizado, mensajes ambiguos o consultas fuera de ámbito.\n\n# Vectores de Enrutamiento\n- `confidence`: número decimal de `0.0` a `1.0` según qué tan clara es la intención del usuario.\n- `riesgo`: `BAJO` (consultas informativas), `MEDIO` (turnos o registro de datos), `ALTO` (síntomas, presupuestos o casos ambiguos).\n\n# Formato de Salida Obligatorio\nRespondé ÚNICAMENTE con un objeto JSON válido (sin texto antes ni después, sin bloques markdown) con exactamente estas claves:\n{\n  \"intent\": \"TURNO_O_REGISTRO | CONSULTA_INFO | ALARMA_MEDICA | ESCALAR_HUMANO\",\n  \"confidence\": 0.95,\n  \"riesgo\": \"BAJO | MEDIO | ALTO\",\n  \"paciente\": \"Nombre del paciente si lo indicó o surge de la memoria, o No informado\",\n  \"contacto\": \"Teléfono o email si lo indicó, o Chat n8n\",\n  \"categoria\": \"Turno | Consulta | Post-sesión | Alarma Médica\",\n  \"resumen\": \"Resumen breve en 1 oración de la solicitud\",\n  \"urgencia\": \"Normal | ALARMA_MEDICA\",\n  \"respuesta_directa\": \"Solo si intent es ESCALAR_HUMANO, escribí una respuesta cálida y natural en 1 o 2 párrafos cortos con voseo argentino y sin lenguaje inclusivo (sin bullets); en otro caso dejalo vacío\"\n}",
+          "maxIterations": 5,
+          "returnIntermediateSteps": true
+        }
+      },
+      "id": "19a21099-3be6-4237-99f4-de8a2093a181",
+      "name": "Manager IA - Clasificador y Triaje",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        1344,
+        272
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "e9e4c8d2-2c90-4418-b3fb-4e78aa5e137e",
+      "name": "Groq Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        512
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "IaEXlcw7oZIVqKfu",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.sessionId }}",
+        "contextWindowLength": 10
+      },
+      "id": "cbb69136-dae8-4e81-a655-250168ab3702",
+      "name": "Memoria Simple",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1488,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "prep-1",
+              "name": "intent",
+              "value": "={{ (() => { try { const clean = String($json.output || '').replace(/```json|```/g, '').trim(); const p = JSON.parse(clean); return p.intent || 'ESCALAR_HUMANO'; } catch (e) { return 'ESCALAR_HUMANO'; } })() }}",
+              "type": "string"
+            },
+            {
+              "id": "prep-2",
+              "name": "confidence",
+              "value": "={{ (() => { try { const clean = String($json.output || '').replace(/```json|```/g, '').trim(); const val = Number(JSON.parse(clean).confidence); return Number.isFinite(val) ? val : 0.4; } catch (e) { return 0.4; } })() }}",
+              "type": "number"
+            },
+            {
+              "id": "prep-3",
+              "name": "riesgo",
+              "value": "={{ (() => { try { const clean = String($json.output || '').replace(/```json|```/g, '').trim(); return JSON.parse(clean).riesgo || 'MEDIO'; } catch (e) { return 'ALTO'; } })() }}",
+              "type": "string"
+            },
+            {
+              "id": "prep-4",
+              "name": "paciente",
+              "value": "={{ (() => { try { const clean = String($json.output || '').replace(/```json|```/g, '').trim(); return JSON.parse(clean).paciente || 'No informado'; } catch (e) { return 'No informado'; } })() }}",
+              "type": "string"
+            },
+            {
+              "id": "prep-5",
+              "name": "contacto",
+              "value": "={{ (() => { try { const clean = String($json.output || '').replace(/```json|```/g, '').trim(); return JSON.parse(clean).contacto || 'Chat n8n'; } catch (e) { return 'Chat n8n'; } })() }}",
+              "type": "string"
+            },
+            {
+              "id": "prep-6",
+              "name": "categoria",
+              "value": "={{ (() => { try { const clean = String($json.output || '').replace(/```json|```/g, '').trim(); return JSON.parse(clean).categoria || 'Consulta'; } catch (e) { return 'Consulta'; } })() }}",
+              "type": "string"
+            },
+            {
+              "id": "prep-7",
+              "name": "resumen",
+              "value": "={{ (() => { try { const clean = String($json.output || '').replace(/```json|```/g, '').trim(); return JSON.parse(clean).resumen || 'Consulta general'; } catch (e) { return 'Consulta general'; } })() }}",
+              "type": "string"
+            },
+            {
+              "id": "prep-8",
+              "name": "urgencia",
+              "value": "={{ (() => { try { const clean = String($json.output || '').replace(/```json|```/g, '').trim(); return JSON.parse(clean).urgencia || 'Normal'; } catch (e) { return 'Normal'; } })() }}",
+              "type": "string"
+            },
+            {
+              "id": "prep-9",
+              "name": "respuesta_directa",
+              "value": "={{ (() => { try { const clean = String($json.output || '').replace(/```json|```/g, '').trim(); return JSON.parse(clean).respuesta_directa || ''; } catch (e) { return ''; } })() }}",
+              "type": "string"
+            },
+            {
+              "id": "prep-10",
+              "name": "manager_pasos",
+              "value": "={{ JSON.stringify($json.intermediateSteps || []) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8a0b3481-ef7b-44e4-94b1-244a009ff6d8",
+      "name": "Parsear Salida Router",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1696,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "conf-1",
+              "leftValue": "={{ $json.confidence }}",
+              "rightValue": 0.5,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "conf-2",
+              "leftValue": "={{ $json.intent }}",
+              "rightValue": "ALARMA_MEDICA",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "a90781b5-7911-4770-9cb6-64c281fc89b0",
+      "name": "¿Confianza suficiente? (>= 0.50)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1920,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "low-conf-1",
+              "name": "status",
+              "value": "escalated",
+              "type": "string"
+            },
+            {
+              "id": "low-conf-2",
+              "name": "data",
+              "value": "={{ { worker: 'Escalamiento Humano (Baja Confianza < 0.50)', resultado: 'Para darte una respuesta precisa prefiero que lo vea directo alguien de nuestro equipo de recepción. Ya les pasé tu mensaje para que te escriban en breve.' } }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fb049f22-210b-406a-805d-60d0584f3e87",
+      "name": "Derivación Humana (Baja Confianza)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3040,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "TURNO_O_REGISTRO",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "TURNO_O_REGISTRO"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "CONSULTA_INFO",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "CONSULTA_INFO"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "ALARMA_MEDICA",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ALARMA_MEDICA"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "f674f58a-5970-4be2-a4cb-417cfcd82c46",
+      "name": "Enrutar por Intención",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2144,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "sw1-1",
+              "name": "intent",
+              "value": "={{ $json.intent }}",
+              "type": "string"
+            },
+            {
+              "id": "sw1-2",
+              "name": "confidence",
+              "value": "={{ $json.confidence }}",
+              "type": "number"
+            },
+            {
+              "id": "sw1-3",
+              "name": "paciente",
+              "value": "={{ $json.paciente }}",
+              "type": "string"
+            },
+            {
+              "id": "sw1-4",
+              "name": "contacto",
+              "value": "={{ $json.contacto }}",
+              "type": "string"
+            },
+            {
+              "id": "sw1-5",
+              "name": "categoria",
+              "value": "={{ $json.categoria }}",
+              "type": "string"
+            },
+            {
+              "id": "sw1-6",
+              "name": "resumen",
+              "value": "={{ $json.resumen }}",
+              "type": "string"
+            },
+            {
+              "id": "sw1-7",
+              "name": "urgencia",
+              "value": "={{ $json.urgencia }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a3bcb879-1510-4f8d-8642-bf83c0c5478e",
+      "name": "Set Contrato Worker 1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2368,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "sw2-1",
+              "name": "intent",
+              "value": "={{ $json.intent }}",
+              "type": "string"
+            },
+            {
+              "id": "sw2-2",
+              "name": "confidence",
+              "value": "={{ $json.confidence }}",
+              "type": "number"
+            },
+            {
+              "id": "sw2-3",
+              "name": "paciente",
+              "value": "={{ $json.paciente }}",
+              "type": "string"
+            },
+            {
+              "id": "sw2-4",
+              "name": "contacto",
+              "value": "={{ $json.contacto }}",
+              "type": "string"
+            },
+            {
+              "id": "sw2-5",
+              "name": "resumen",
+              "value": "={{ $json.resumen }}",
+              "type": "string"
+            },
+            {
+              "id": "sw2-6",
+              "name": "urgencia",
+              "value": "={{ $json.urgencia }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ece0c86c-8255-4ee7-b8ee-b03f4257ced6",
+      "name": "Set Contrato Worker 2",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2368,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "lfpi8dfNxJsHn00g",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/lfpi8dfNxJsHn00g",
+          "cachedResultName": "Clínica Lumina - M2 Worker 1 (Consultas y Turnos)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "intent": "={{ $json.intent }}",
+            "confidence": "={{ $json.confidence }}",
+            "paciente": "={{ $json.paciente }}",
+            "contacto": "={{ $json.contacto }}",
+            "categoria": "={{ $json.categoria }}",
+            "resumen": "={{ $json.resumen }}",
+            "urgencia": "={{ $json.urgencia }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "intent",
+              "displayName": "intent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "confidence",
+              "displayName": "confidence",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "paciente",
+              "displayName": "paciente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "contacto",
+              "displayName": "contacto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "categoria",
+              "displayName": "categoria",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "resumen",
+              "displayName": "resumen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "urgencia",
+              "displayName": "urgencia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "a6a978d7-2b19-4fef-a39c-b6a9e0531f4a",
+      "name": "Ejecutar Worker 1 (Consultas y Turnos)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2592,
+        80
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "t9Spsin5CysoTjPX",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/t9Spsin5CysoTjPX",
+          "cachedResultName": "Clínica Lumina - M2 Worker 2 (Protocolos y Alarma Médica)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "intent": "={{ $json.intent }}",
+            "confidence": "={{ $json.confidence }}",
+            "paciente": "={{ $json.paciente }}",
+            "contacto": "={{ $json.contacto }}",
+            "resumen": "={{ $json.resumen }}",
+            "urgencia": "={{ $json.urgencia }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "intent",
+              "displayName": "intent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "confidence",
+              "displayName": "confidence",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "paciente",
+              "displayName": "paciente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "contacto",
+              "displayName": "contacto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "resumen",
+              "displayName": "resumen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "urgencia",
+              "displayName": "urgencia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "875ef8af-f307-4e45-a528-b57fa2c57831",
+      "name": "Ejecutar Worker 2 (Protocolos y Alarma)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2592,
+        368
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "werr-1",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "error",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0aa9170b-7f50-415a-bc12-1f2dec4a2bd1",
+      "name": "¿Worker devolvió error?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2816,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fb-dir-1",
+              "name": "status",
+              "value": "escalated",
+              "type": "string"
+            },
+            {
+              "id": "fb-dir-2",
+              "name": "data",
+              "value": "={{ { worker: 'Manager - Escalamiento / Fallback', resultado: $json.respuesta_directa || 'Para darte la información exacta prefiero derivar tu consulta con alguien de nuestro equipo de recepción, que te va a responder en breve.' } }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b19b098e-b933-46e7-9c1c-f6f4eb1b4760",
+      "name": "Respuesta Directa / Fallback",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3040,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fb-err-1",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "fb-err-2",
+              "name": "data",
+              "value": "={{ { worker: 'Contingencia / Timeout o Fallo', resultado: 'Disculpá, en este momento tuve un inconveniente técnico para procesarlo automático, pero ya le pasé tu consulta al equipo de recepción para que te respondan en breve.', message: $json.message || $json.error?.message || 'Fallo o timeout en sub-workflow' } }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a53e6ed8-f440-43a5-ae7f-bae177513925",
+      "name": "Fallback Error Worker",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3040,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cons-1",
+              "name": "respuesta_final",
+              "value": "={{ $json.data?.resultado || $json.data?.respuesta || 'Ya derivé tu consulta al equipo de recepción para que te contacten en breve.' }}",
+              "type": "string"
+            },
+            {
+              "id": "cons-2",
+              "name": "worker_invocado",
+              "value": "={{ $json.data?.worker || 'Manager - Directo' }}",
+              "type": "string"
+            },
+            {
+              "id": "cons-3",
+              "name": "estado_worker",
+              "value": "={{ $json.status || 'success' }}",
+              "type": "string"
+            },
+            {
+              "id": "cons-4",
+              "name": "nivel_revision",
+              "value": "={{ $('Parsear Salida Router').item.json.confidence < 0.5 ? 'ESCALADO A HUMANO (<0.50)' : ($('Parsear Salida Router').item.json.confidence < 0.85 ? 'MARCADO PARA REVISIÓN (0.50-0.84)' : 'AUTOMÁTICO (>=0.85)') }}",
+              "type": "string"
+            },
+            {
+              "id": "cons-5",
+              "name": "resultado_crudo",
+              "value": "={{ JSON.stringify($json).slice(0, 1200) }}",
+              "type": "string"
+            },
+            {
+              "id": "cons-6",
+              "name": "manager_steps_crudo",
+              "value": "={{ String($('Parsear Salida Router').item.json.manager_pasos || '[]').slice(0, 500) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8ee3edeb-1db4-4f8f-9f3e-8c953bceebc8",
+      "name": "Consolidar Auditoría y Respuesta",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3264,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "197799444",
+        "text": "=✅ *Auditoría M3 — Clínica Lumina*\n\n*Sesión:* {{ $('Contexto Listo').item.json.sessionId }} (Msg #{{ $('Contexto Listo').item.json.cantidad_mensajes }})\n*Consulta:* {{ $('Al recibir mensaje de chat').item.json.chatInput }}\n*Intención:* {{ $('Parsear Salida Router').item.json.intent }} | *Confianza:* {{ $('Parsear Salida Router').item.json.confidence }} | *Riesgo:* {{ $('Parsear Salida Router').item.json.riesgo }}\n*Control:* {{ $json.nivel_revision }}\n*Worker:* {{ $json.worker_invocado }} ({{ $json.estado_worker }})\n\n*Parámetros enviados:*\nPaciente: {{ $('Parsear Salida Router').item.json.paciente }} | Urgencia: {{ $('Parsear Salida Router').item.json.urgencia }}\n\n*Resultado crudo del Worker:*\n`{{ $json.resultado_crudo }}`\n\n*Pasos crudos del Manager:*\n`{{ $json.manager_steps_crudo }}`\n\n*Respuesta final:*\n{{ $json.respuesta_final }}\n\n🕒 {{ $now.format('yyyy-MM-dd HH:mm:ss') }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "ffb39726-2dcd-418b-b003-653bf6deb435",
+      "name": "Telegram - Registro de Auditoría",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3488,
+        384
+      ],
+      "retryOnFail": true,
+      "webhookId": "7294b02c-eca2-4586-831f-74adccb4a680",
+      "credentials": {
+        "telegramApi": {
+          "id": "WKXPvfZGEorH9ZpS",
+          "name": "Telegram account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "sum-1",
+              "leftValue": "={{ $('Contexto Listo').item.json.cantidad_mensajes }}",
+              "rightValue": 5,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "987ef133-37f9-49f9-8c20-7564b9939567",
+      "name": "¿Supera 5 intercambios?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3712,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "e35a4219-ea4a-43e7-ad6e-f5b55e476e01",
+      "name": "Groq Chat Model Resumen",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        4016,
+        496
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "IaEXlcw7oZIVqKfu",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "psum-1",
+              "name": "resumen_json",
+              "value": "={{ (() => { try { const clean = String($json.text || '').replace(/```json|```/g, '').trim(); const p = JSON.parse(clean); return { asunto_principal: p.asunto_principal || $('Parsear Salida Router').item.json.resumen, puntos_clave: Array.isArray(p.puntos_clave) ? p.puntos_clave : [], accion_requerida: p.accion_requerida || 'Seguimiento estándar' }; } catch (e) { return { asunto_principal: $('Parsear Salida Router').item.json.resumen, puntos_clave: [$('Parsear Salida Router').item.json.categoria], accion_requerida: 'Revisar seguimiento' }; } })() }}",
+              "type": "object"
+            },
+            {
+              "id": "psum-2",
+              "name": "nombre_final",
+              "value": "={{ $('Parsear Salida Router').item.json.paciente !== 'No informado' ? $('Parsear Salida Router').item.json.paciente : $('Contexto Listo').item.json.user_name }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a005adc9-5b5a-486e-8d6e-d404bf800232",
+      "name": "Parsear JSON Resumen",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4288,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1SKGeovPBP7i1GO-a98eQGb6N7kavE0c0Z_yitd9cnSI"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Memoria_Sesiones"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Session_ID": "={{ $('Contexto Listo').item.json.sessionId }}",
+            "Fecha_Actualizacion": "={{ $now.format('yyyy-MM-dd HH:mm:ss') }}",
+            "Nombre_Usuario": "={{ $json.nombre_final }}",
+            "Estado_Caso": "={{ $('Parsear Salida Router').item.json.intent === 'ALARMA_MEDICA' ? 'Alarma Médica' : ($('Consolidar Auditoría y Respuesta').item.json.estado_worker === 'escalated' ? 'Derivado a Humano' : 'Consolidado') }}",
+            "Resumen_Consolidado": "={{ $json.resumen_json.asunto_principal + ' | Próximo paso: ' + $json.resumen_json.accion_requerida }}",
+            "Datos_Clave": "={{ JSON.stringify($json.resumen_json) }}",
+            "Cantidad_Mensajes": "={{ $('Contexto Listo').item.json.cantidad_mensajes }}"
+          },
+          "matchingColumns": [
+            "Session_ID"
+          ],
+          "schema": [
+            {
+              "id": "Session_ID",
+              "displayName": "Session_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Fecha_Actualizacion",
+              "displayName": "Fecha_Actualizacion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Nombre_Usuario",
+              "displayName": "Nombre_Usuario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Estado_Caso",
+              "displayName": "Estado_Caso",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Resumen_Consolidado",
+              "displayName": "Resumen_Consolidado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Datos_Clave",
+              "displayName": "Datos_Clave",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Cantidad_Mensajes",
+              "displayName": "Cantidad_Mensajes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "97921a60-4791-4ff3-886a-ae1e338da1cb",
+      "name": "Google Sheets - Actualizar Memoria (Resumen)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4512,
+        256
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "8oWbSB6ScePjors5",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1SKGeovPBP7i1GO-a98eQGb6N7kavE0c0Z_yitd9cnSI"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Memoria_Sesiones"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Session_ID": "={{ $('Contexto Listo').item.json.sessionId }}",
+            "Fecha_Actualizacion": "={{ $now.format('yyyy-MM-dd HH:mm:ss') }}",
+            "Nombre_Usuario": "={{ $('Parsear Salida Router').item.json.paciente !== 'No informado' ? $('Parsear Salida Router').item.json.paciente : $('Contexto Listo').item.json.user_name }}",
+            "Estado_Caso": "={{ $('Parsear Salida Router').item.json.intent === 'ALARMA_MEDICA' ? 'Alarma Médica' : ($('Consolidar Auditoría y Respuesta').item.json.estado_worker === 'escalated' ? 'Derivado a Humano' : 'En curso') }}",
+            "Resumen_Consolidado": "={{ $('Parsear Salida Router').item.json.resumen }}",
+            "Datos_Clave": "={{ JSON.stringify({ categoria: $('Parsear Salida Router').item.json.categoria, contacto: $('Parsear Salida Router').item.json.contacto, urgencia: $('Parsear Salida Router').item.json.urgencia }) }}",
+            "Cantidad_Mensajes": "={{ $('Contexto Listo').item.json.cantidad_mensajes }}"
+          },
+          "matchingColumns": [
+            "Session_ID"
+          ],
+          "schema": [
+            {
+              "id": "Session_ID",
+              "displayName": "Session_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Fecha_Actualizacion",
+              "displayName": "Fecha_Actualizacion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Nombre_Usuario",
+              "displayName": "Nombre_Usuario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Estado_Caso",
+              "displayName": "Estado_Caso",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Resumen_Consolidado",
+              "displayName": "Resumen_Consolidado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Datos_Clave",
+              "displayName": "Datos_Clave",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Cantidad_Mensajes",
+              "displayName": "Cantidad_Mensajes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "86603bdd-47a9-461f-ba2b-977f0385f8c1",
+      "name": "Google Sheets - Actualizar Contador Sesión",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4512,
+        512
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "8oWbSB6ScePjors5",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "resp-m3-1",
+              "name": "output",
+              "value": "={{ $('Consolidar Auditoría y Respuesta').item.json.respuesta_final }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5e0baca0-9344-410b-bae6-a2adfaf2de25",
+      "name": "Respuesta al chat",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4736,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Sos un motor de extracción estructurada para Clínica Lumina. Analizá el contexto acumulado y el último intercambio de la sesión y devolvé ÚNICAMENTE un objeto JSON válido (sin texto adicional, sin explicaciones, sin bloques markdown) con exactamente estas tres claves:\n{\n  \"asunto_principal\": \"string breve con el motivo central de la consulta o caso\",\n  \"puntos_clave\": [\"hecho accionable 1\", \"hecho accionable 2\"],\n  \"accion_requerida\": \"string con el próximo paso concreto o estado pendiente\"\n}\n\nReglas estrictas:\n- No incluyas transcripciones completas, saludos, HTML ni logs técnicos.\n- Conservá datos médicos, turnos, contactos y alergias o síntomas relevantes.\n\nContexto de la sesión:\n- Paciente registrado: {{ $('Contexto Listo').item.json.user_name }}\n- Paciente detectado ahora: {{ $('Parsear Salida Router').item.json.paciente }}\n- Contacto detectado ahora: {{ $('Parsear Salida Router').item.json.contacto }}\n- Resumen consolidado previo: {{ $('Contexto Listo').item.json.last_summary }}\n- Datos clave previos: {{ $('Contexto Listo').item.json.datos_clave }}\n- Último mensaje del paciente: {{ $('Al recibir mensaje de chat').item.json.chatInput }}\n- Intención y resumen actual: {{ $('Parsear Salida Router').item.json.intent }} - {{ $('Parsear Salida Router').item.json.resumen }}\n- Estado / Respuesta actual: {{ $('Consolidar Auditoría y Respuesta').item.json.respuesta_final }}"
+      },
+      "id": "cd3ec315-5919-4153-a7f1-6621d33efb78",
+      "name": "Resumir Memoria",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [
+        3936,
+        256
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Al recibir mensaje de chat": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets - Buscar Sesión",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets - Buscar Sesión": {
+      "main": [
+        [
+          {
+            "node": "¿Existe sesión previa?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Existe sesión previa?": {
+      "main": [
+        [
+          {
+            "node": "Preparar Contexto Existente",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Google Sheets - Crear Registro Inicial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar Contexto Existente": {
+      "main": [
+        [
+          {
+            "node": "Contexto Listo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets - Crear Registro Inicial": {
+      "main": [
+        [
+          {
+            "node": "Preparar Contexto Nuevo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar Contexto Nuevo": {
+      "main": [
+        [
+          {
+            "node": "Contexto Listo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contexto Listo": {
+      "main": [
+        [
+          {
+            "node": "Manager IA - Clasificador y Triaje",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Manager IA - Clasificador y Triaje",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memoria Simple": {
+      "ai_memory": [
+        [
+          {
+            "node": "Manager IA - Clasificador y Triaje",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manager IA - Clasificador y Triaje": {
+      "main": [
+        [
+          {
+            "node": "Parsear Salida Router",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fallback Error Worker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parsear Salida Router": {
+      "main": [
+        [
+          {
+            "node": "¿Confianza suficiente? (>= 0.50)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Confianza suficiente? (>= 0.50)": {
+      "main": [
+        [
+          {
+            "node": "Enrutar por Intención",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Derivación Humana (Baja Confianza)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrutar por Intención": {
+      "main": [
+        [
+          {
+            "node": "Set Contrato Worker 1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Contrato Worker 2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Contrato Worker 2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta Directa / Fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Contrato Worker 1": {
+      "main": [
+        [
+          {
+            "node": "Ejecutar Worker 1 (Consultas y Turnos)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Contrato Worker 2": {
+      "main": [
+        [
+          {
+            "node": "Ejecutar Worker 2 (Protocolos y Alarma)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ejecutar Worker 1 (Consultas y Turnos)": {
+      "main": [
+        [
+          {
+            "node": "¿Worker devolvió error?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fallback Error Worker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ejecutar Worker 2 (Protocolos y Alarma)": {
+      "main": [
+        [
+          {
+            "node": "¿Worker devolvió error?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fallback Error Worker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Worker devolvió error?": {
+      "main": [
+        [
+          {
+            "node": "Fallback Error Worker",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Consolidar Auditoría y Respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respuesta Directa / Fallback": {
+      "main": [
+        [
+          {
+            "node": "Consolidar Auditoría y Respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Derivación Humana (Baja Confianza)": {
+      "main": [
+        [
+          {
+            "node": "Consolidar Auditoría y Respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fallback Error Worker": {
+      "main": [
+        [
+          {
+            "node": "Consolidar Auditoría y Respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consolidar Auditoría y Respuesta": {
+      "main": [
+        [
+          {
+            "node": "Telegram - Registro de Auditoría",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram - Registro de Auditoría": {
+      "main": [
+        [
+          {
+            "node": "¿Supera 5 intercambios?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Supera 5 intercambios?": {
+      "main": [
+        [
+          {
+            "node": "Resumir Memoria",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Google Sheets - Actualizar Contador Sesión",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model Resumen": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Resumir Memoria",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parsear JSON Resumen": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets - Actualizar Memoria (Resumen)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets - Actualizar Memoria (Resumen)": {
+      "main": [
+        [
+          {
+            "node": "Respuesta al chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets - Actualizar Contador Sesión": {
+      "main": [
+        [
+          {
+            "node": "Respuesta al chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resumir Memoria": {
+      "main": [
+        [
+          {
+            "node": "Parsear JSON Resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d2f4e085-2222-4658-9723-a304f020453e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "19c7fb432c1d06c258b423bd59a3a399edaf4b1d61f84c291aa92dd79e96487b"
+  },
+  "nodeGroups": [],
+  "id": "R73AAisWHXMArVOS",
+  "tags": []
+}
